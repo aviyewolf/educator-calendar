@@ -6,6 +6,7 @@ const ev = (over: Partial<CalendarEvent> = {}): CalendarEvent => ({
   id: 1,
   title: 'ישיבת צוות',
   kind: 'meeting',
+  kindLabel: '',
   studentId: null,
   date: '2026-11-29',
   allDay: false,

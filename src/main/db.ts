@@ -93,6 +93,10 @@ const MIGRATIONS: string[] = [
     key         TEXT PRIMARY KEY,
     created_at  TEXT NOT NULL
   );
+  `,
+  // v4: appointment types (lesson, committee, event, custom) with a user-defined label.
+  `
+  ALTER TABLE events ADD COLUMN kind_label TEXT NOT NULL DEFAULT '';
   `
 ]
 

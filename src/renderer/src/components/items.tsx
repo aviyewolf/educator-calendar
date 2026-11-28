@@ -1,10 +1,11 @@
-import { Cake, CircleCheck, CircleSlash, Flame, Heart, PenLine, Repeat, Square, Star, UserRound } from 'lucide-react'
+import { Cake, CircleCheck, CircleSlash, Flame, Heart, PenLine, Repeat, Square, Star } from 'lucide-react'
 import type { OccurrenceStatus } from '@shared/sessions'
 import type { DayHoliday, HolidayCategory } from '@shared/hebrew'
 import type { FixedOccurrence } from '@shared/fixedDates'
 import { describeYears } from '@shared/fixedDates'
 import type { Occurrence } from '@shared/recurrence'
-import type { FixedDateKind, Task } from '@shared/types'
+import { kindName, type FixedDateKind, type Task } from '@shared/types'
+import { KIND_ICONS, KIND_STYLES } from './eventKinds'
 
 export const HOLIDAY_STYLE: Record<HolidayCategory, string> = {
   yomtov: 'bg-leaf-100 text-leaf-800 font-bold',
@@ -104,13 +105,13 @@ export function EventChip({
 }) {
   const ev = occ.event
   const student = ev.kind === 'student'
-  const style = ev.allDay
-    ? 'bg-brand-600 text-white hover:bg-brand-700'
-    : student
-      ? status === 'pending'
-        ? 'border-s-[3px] border-amber-500 bg-amber-50 text-amber-950 hover:bg-amber-100'
-        : 'border-s-[3px] border-leaf-500 bg-leaf-50 text-leaf-800 hover:bg-leaf-100'
-      : 'border-s-[3px] border-brand-500 bg-brand-50 text-brand-900 hover:bg-brand-100'
+  const Icon = KIND_ICONS[ev.kind]
+  // Each type has its own colour; a student meeting waiting for a summary turns amber.
+  const style =
+    status === 'pending'
+      ? 'border-s-[3px] border-amber-500 bg-amber-50 text-amber-950 hover:bg-amber-100'
+      : `border-s-[3px] ${KIND_STYLES[ev.kind].chip}`
+  const tip = [kindName(ev), ev.title, status ? STATUS_LABELS[status] : ''].filter(Boolean).join(' · ')
   return (
     <button
       type="button"
@@ -118,11 +119,11 @@ export function EventChip({
         e.stopPropagation()
         onClick()
       }}
-      title={status ? `${ev.title} · ${STATUS_LABELS[status]}` : ev.title}
+      title={tip}
       className={`flex w-full items-center gap-1 truncate rounded-md px-1.5 py-px text-start text-[0.8rem] transition ${style}`}
     >
       {!ev.allDay && ev.startTime && <span className="shrink-0 font-semibold tabular-nums">{ev.startTime}</span>}
-      {student && <UserRound className="size-3 shrink-0 opacity-70" />}
+      {ev.kind !== 'meeting' && <Icon className={`size-3 shrink-0 ${KIND_STYLES[ev.kind].icon}`} />}
       {/* Cells are narrow: for student meetings the icon already says "meeting with", so show just the name. */}
       <span className="truncate">{student ? ev.title.replace(/^פגישה עם /, '') : ev.title}</span>
       <StatusMark status={status ?? null} size="sm" />

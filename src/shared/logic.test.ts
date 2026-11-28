@@ -18,6 +18,7 @@ const event = (over: Partial<CalendarEvent> = {}): CalendarEvent => ({
   id: 1,
   title: 'פגישה',
   kind: 'meeting',
+  kindLabel: '',
   studentId: null,
   date: '2026-11-29',
   allDay: false,
@@ -74,7 +75,7 @@ describe('hebrew calendar', () => {
     expect(r.label).toBe('כסלו תשפ״ז')
     expect(formatHebrew(r.start)).toBe('א׳ כסלו תשפ״ז')
     expect(formatHebrew(nextHebrewMonth('2026-11-28'), false)).toBe('א׳ טבת')
-    expect(formatHebrew(prevHebrewMonth('2026-11-28'), false)).toBe('א׳ חשוון')
+    expect(formatHebrew(prevHebrewMonth('2026-11-28'), false)).toBe('א׳ מרחשון')
   })
   it('walks through Adar I and Adar II in a leap year', () => {
     // 5787 is a leap year.
@@ -182,5 +183,41 @@ describe('validation', () => {
   it('rejects Adar II in a regular year', () => {
     expect(() => parseFixedDateInput({ ...fixed(), month: 13, day: 1, year: 5785 })).toThrow(ValidationError)
     expect(parseFixedDateInput({ ...fixed(), month: 13, day: 1, year: 5784 }).month).toBe(13)
+  })
+})
+
+describe('Marcheshvan', () => {
+  it('is written in full, also in Rosh Chodesh titles', () => {
+    expect(formatHebrew('2026-11-01', false)).toBe('כ״א מרחשון')
+    const titles = [...holidaysInRange('2026-10-01', '2026-10-31').values()].flat().map((h) => h.title)
+    expect(titles).toContain('ראש חודש מרחשון')
+    expect(titles.join(' ')).not.toMatch(/(^|[^ר])חשו?ון/)
+  })
+})
+
+describe('custom repeats and appointment types', () => {
+  it('repeats daily every N days', () => {
+    const ev = event({ date: '2026-11-29', recurrence: { freq: 'daily', interval: 3, until: '2026-12-10' } })
+    expect(occurrenceDates(ev, '2026-11-01', '2026-12-31')).toEqual(['2026-11-29', '2026-12-02', '2026-12-05', '2026-12-08'])
+  })
+  it('repeats weekly on chosen weekdays (Sun 29 Nov; Mon + Wed)', () => {
+    const ev = event({ date: '2026-11-29', recurrence: { freq: 'weekly', interval: 1, byWeekday: [1, 3], until: null } })
+    expect(occurrenceDates(ev, '2026-11-29', '2026-12-12')).toEqual(['2026-11-30', '2026-12-02', '2026-12-07', '2026-12-09'])
+  })
+  it('repeats every two weeks on chosen weekdays, starting mid-range', () => {
+    const ev = event({ date: '2026-11-29', recurrence: { freq: 'weekly', interval: 2, byWeekday: [0, 4], until: null } })
+    expect(occurrenceDates(ev, '2026-12-05', '2026-12-31')).toEqual(['2026-12-13', '2026-12-17', '2026-12-27', '2026-12-31'])
+  })
+  it('repeats yearly', () => {
+    const ev = event({ date: '2026-03-15', recurrence: { freq: 'yearly', interval: 1, until: null } })
+    expect(occurrenceDates(ev, '2026-01-01', '2028-12-31')).toEqual(['2026-03-15', '2027-03-15', '2028-03-15'])
+  })
+  it('accepts the new types and requires a name for custom ones', () => {
+    expect(parseEventInput({ ...event(), kind: 'lesson' }).kind).toBe('lesson')
+    expect(() => parseEventInput({ ...event(), kind: 'custom', kindLabel: '' })).toThrow(ValidationError)
+    expect(parseEventInput({ ...event(), kind: 'custom', kindLabel: 'השתלמות' }).kindLabel).toBe('השתלמות')
+    expect(parseEventInput({ ...event(), kind: 'meeting', kindLabel: 'x' }).kindLabel).toBe('')
+    expect(() => parseEventInput({ ...event(), kind: 'party' })).toThrow(ValidationError)
+    expect(parseEventInput({ ...event(), recurrence: { freq: 'weekly', interval: 1, byWeekday: [3, 1, 3], until: null } }).recurrence?.byWeekday).toEqual([1, 3])
   })
 })

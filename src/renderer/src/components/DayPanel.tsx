@@ -1,4 +1,5 @@
-import { CalendarPlus, ListPlus, MapPin, PenLine, Repeat, UserRound } from 'lucide-react'
+import { CalendarPlus, ListPlus, MapPin, PenLine, Repeat } from 'lucide-react'
+import { KindTag } from './eventKinds'
 import { formatGregorian, fromISO, WEEKDAYS_HE } from '@shared/dates'
 import { hebrewMonthName, hebrewNumber, toHDate } from '@shared/hebrew'
 import type { FixedOccurrence } from '@shared/fixedDates'
@@ -60,7 +61,7 @@ export function DayPanel({
       <div className="flex gap-2 border-b border-line p-3">
         <Button variant="primary" className="flex-1" onClick={onNewEvent}>
           <CalendarPlus className="size-5" />
-          פגישה
+          קביעה
         </Button>
         <Button className="flex-1" onClick={onNewTask}>
           <ListPlus className="size-5" />
@@ -87,7 +88,7 @@ export function DayPanel({
 
         {events.length > 0 && (
           <section className="space-y-2">
-            <h3 className="text-sm font-bold text-muted">פגישות</h3>
+            <h3 className="text-sm font-bold text-muted">ביומן</h3>
             {events.map((o) => {
               const status = data.status(o)
               const note = data.notes.get(occurrenceKey(o.event.id, o.date))
@@ -111,9 +112,9 @@ export function DayPanel({
                     </div>
                     <div className="min-w-0 flex-1 border-s border-line ps-3">
                       <div className="flex items-center gap-1.5 font-semibold">
-                        {o.event.kind === 'student' && <UserRound className="size-4 shrink-0 text-leaf-600" />}
                         <span className="min-w-0">{o.event.title}</span>
                       </div>
+                      <KindTag ev={o.event} />
                       {o.event.location && (
                         <div className="flex items-center gap-1 text-sm text-muted">
                           <MapPin className="size-3.5" />

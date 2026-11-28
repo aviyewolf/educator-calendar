@@ -12,7 +12,7 @@ const MONTH_NAMES: Record<number, string> = {
   5: 'אב',
   6: 'אלול',
   7: 'תשרי',
-  8: 'חשוון',
+  8: 'מרחשון',
   9: 'כסלו',
   10: 'טבת',
   11: 'שבט',
@@ -186,7 +186,8 @@ export function holidaysInRange(from: ISODate, to: ISODate): Map<ISODate, DayHol
     if (ev.getFlags() & HIDDEN_FLAGS) continue
     const date = fromHDate(ev.getDate())
     const list = result.get(date) ?? []
-    const title = ev.render('he-x-NoNikud')
+    // Hebcal writes "חשון"; the calendar uses the full name "מרחשון".
+    const title = ev.render('he-x-NoNikud').replace(/חשו?ון/g, 'מרחשון')
     if (!list.some((h) => h.title === title)) list.push({ title, category: categorize(ev) })
     result.set(date, list)
   }

@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite'
-import { DEFAULT_SETTINGS } from '@shared/types'
+import { DEFAULT_SETTINGS, EVENT_KINDS, type EventKind } from '@shared/types'
 import type {
   AppSettings,
   CalendarEvent,
@@ -24,7 +24,8 @@ function toEvent(r: Row): CalendarEvent {
   return {
     id: Number(r.id),
     title: String(r.title),
-    kind: r.kind === 'student' ? 'student' : 'meeting',
+    kind: EVENT_KINDS.includes(r.kind as EventKind) ? (r.kind as EventKind) : 'meeting',
+    kindLabel: String(r.kind_label ?? ''),
     studentId: nullableNumber(r.student_id),
     date: String(r.date),
     allDay: r.all_day === 1,
@@ -167,6 +168,7 @@ export class Repository {
     return [
       e.title,
       e.kind,
+      e.kindLabel,
       e.studentId,
       e.date,
       e.allDay ? 1 : 0,
@@ -188,9 +190,9 @@ export class Repository {
     const ts = now()
     const res = this.db
       .prepare(
-        `INSERT INTO events (title, kind, student_id, date, all_day, start_time, end_time, location, notes,
+        `INSERT INTO events (title, kind, kind_label, student_id, date, all_day, start_time, end_time, location, notes,
                              recurrence, exdates, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(...this.eventParams(e), ts, ts)
     return this.getEvent(Number(res.lastInsertRowid))
@@ -200,7 +202,7 @@ export class Repository {
     this.assertStudent(e.studentId)
     const res = this.db
       .prepare(
-        `UPDATE events SET title = ?, kind = ?, student_id = ?, date = ?, all_day = ?, start_time = ?,
+        `UPDATE events SET title = ?, kind = ?, kind_label = ?, student_id = ?, date = ?, all_day = ?, start_time = ?,
                 end_time = ?, location = ?, notes = ?, recurrence = ?, exdates = ?, updated_at = ?
          WHERE id = ?`
       )

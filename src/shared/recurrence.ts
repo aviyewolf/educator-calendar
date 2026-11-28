@@ -10,12 +10,21 @@ export interface Occurrence {
 
 const MAX_ITERATIONS = 2000
 
+/** Weekdays a weekly series repeats on (defaults to the weekday of its first date). */
+export function weeklyDays(ev: CalendarEvent): number[] {
+  const days = ev.recurrence?.byWeekday?.filter((d) => d >= 0 && d <= 6) ?? []
+  return days.length ? [...new Set(days)].sort() : [fromISO(ev.date).getDay()]
+}
+
 /** All dates between from and to (inclusive) on which the event occurs. */
 export function occurrenceDates(ev: CalendarEvent, from: ISODate, to: ISODate): ISODate[] {
   const rec = ev.recurrence
   const last = rec?.until && rec.until < to ? rec.until : to
   const skip = new Set(ev.exdates)
   const out: ISODate[] = []
+  const push = (date: ISODate) => {
+    if (date >= from && date <= last && date >= ev.date && !skip.has(date)) out.push(date)
+  }
 
   if (!rec) {
     if (ev.date >= from && ev.date <= to && !skip.has(ev.date)) out.push(ev.date)
@@ -24,31 +33,45 @@ export function occurrenceDates(ev: CalendarEvent, from: ISODate, to: ISODate): 
 
   const interval = Math.max(1, Math.floor(rec.interval))
 
-  if (rec.freq === 'weekly') {
-    const step = 7 * interval
-    const k = Math.max(0, Math.ceil(diffDays(ev.date, from) / step))
-    let date = addDays(ev.date, k * step)
+  if (rec.freq === 'daily') {
+    const k = Math.max(0, Math.ceil(diffDays(ev.date, from) / interval))
+    let date = addDays(ev.date, k * interval)
     for (let i = 0; date <= last && i < MAX_ITERATIONS; i++) {
-      if (!skip.has(date)) out.push(date)
-      date = addDays(date, step)
+      push(date)
+      date = addDays(date, interval)
     }
     return out
   }
 
-  // Monthly: same day of month; months without that day are skipped.
-  const start = fromISO(ev.date)
-  const day = start.getDate()
+  if (rec.freq === 'weekly') {
+    // Count weeks from the Sunday of the first date; every `interval` weeks, each chosen weekday.
+    const firstWeek = addDays(ev.date, -fromISO(ev.date).getDay())
+    const days = weeklyDays(ev)
+    const step = 7 * interval
+    const k = Math.max(0, Math.floor(diffDays(firstWeek, from) / step))
+    let week = addDays(firstWeek, k * step)
+    for (let i = 0; week <= last && i < MAX_ITERATIONS; i++) {
+      for (const d of days) push(addDays(week, d))
+      week = addDays(week, step)
+    }
+    return out
+  }
+
+  // Monthly / yearly: same day of month; months without that day are skipped.
+  const months = rec.freq === 'yearly' ? 12 * interval : interval
+  const first = fromISO(ev.date)
+  const day = first.getDate()
   const fromDate = fromISO(from)
   const monthsBetween =
-    (fromDate.getFullYear() - start.getFullYear()) * 12 + (fromDate.getMonth() - start.getMonth())
-  let n = Math.max(0, Math.floor(monthsBetween / interval) * interval)
-  for (let i = 0; i < MAX_ITERATIONS; i++, n += interval) {
-    const y = start.getFullYear() + Math.floor((start.getMonth() + n) / 12)
-    const m = (start.getMonth() + n) % 12
+    (fromDate.getFullYear() - first.getFullYear()) * 12 + (fromDate.getMonth() - first.getMonth())
+  let n = Math.max(0, Math.floor(monthsBetween / months) * months)
+  for (let i = 0; i < MAX_ITERATIONS; i++, n += months) {
+    const y = first.getFullYear() + Math.floor((first.getMonth() + n) / 12)
+    const m = (first.getMonth() + n) % 12
     if (day > daysInGregorianMonth(y, m + 1)) continue
     const date = toISO(new Date(y, m, day))
     if (date > last) break
-    if (date >= from && date >= ev.date && !skip.has(date)) out.push(date)
+    push(date)
   }
   return out
 }
@@ -82,11 +105,26 @@ export function groupByDate<T extends { date: ISODate }>(items: T[]): Map<ISODat
   return map
 }
 
+const DAY_NAMES = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳']
+
+/** "כל שבוע", "כל שבועיים בימים ב׳, ד׳", "כל 3 ימים"… */
 export function describeRecurrence(ev: CalendarEvent): string {
   const r = ev.recurrence
   if (!r) return ''
-  let s: string
-  if (r.freq === 'weekly') s = r.interval === 1 ? 'כל שבוע' : r.interval === 2 ? 'כל שבועיים' : `כל ${r.interval} שבועות`
-  else s = r.interval === 1 ? 'כל חודש' : r.interval === 2 ? 'כל חודשיים' : `כל ${r.interval} חודשים`
-  return s
+  const n = r.interval
+  const every = (one: string, two: string, many: string) => (n === 1 ? `כל ${one}` : n === 2 ? `כל ${two}` : `כל ${n} ${many}`)
+  switch (r.freq) {
+    case 'daily':
+      return n === 1 ? 'כל יום' : n === 2 ? 'כל יומיים' : `כל ${n} ימים`
+    case 'weekly': {
+      const base = every('שבוע', 'שבועיים', 'שבועות')
+      const days = weeklyDays(ev)
+      const custom = r.byWeekday && r.byWeekday.length > 0 && !(days.length === 1 && days[0] === fromISO(ev.date).getDay())
+      return custom ? `${base}, בימים ${days.map((d) => DAY_NAMES[d]).join(', ')}` : base
+    }
+    case 'monthly':
+      return every('חודש', 'חודשיים', 'חודשים')
+    case 'yearly':
+      return every('שנה', 'שנתיים', 'שנים')
+  }
 }

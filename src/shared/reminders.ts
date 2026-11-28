@@ -129,7 +129,7 @@ export function planNotifications(d: ReminderData): PlannedNotification[] {
       add({
         keys: [`after:${p.key}`],
         title: `הפגישה עם ${nameOf(p.event)} הסתיימה`,
-        body: 'רוצה לכתוב כמה מילים על הפגישה? לחיצה כאן פותחת את חלון הסיכום.',
+        body: 'מה היה בפגישה? לחיצה כאן פותחת חלון לכתיבת כמה מילים ולהוספת משימה חדשה.',
         command: { kind: 'summarize', eventId: p.event.id, date: p.date }
       })
     }

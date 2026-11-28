@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { CalendarPlus, MapPin, PenLine, Plus, Sparkles, UserRound } from 'lucide-react'
+import { CalendarPlus, MapPin, PenLine, Plus, Sparkles } from 'lucide-react'
+import { KindTag } from '@/components/eventKinds'
 import { api, errorMessage } from '@/lib/api'
 import { useDataVersion, useLoad, useNavigate, useNow, useOpenDialog } from '@/lib/data'
 import { usePendingSessions } from '@/lib/pending'
@@ -119,7 +120,7 @@ export function TodayPage() {
           <div className="flex gap-2">
             <Button variant="secondary" className="border-0" onClick={() => openDialog({ type: 'event', date: today })}>
               <CalendarPlus className="size-5" />
-              פגישה חדשה
+              קביעה חדשה
             </Button>
           </div>
         </header>
@@ -130,11 +131,11 @@ export function TodayPage() {
           {/* Today's meetings */}
           <section className="space-y-4">
             <div className="rounded-3xl border border-line bg-white p-5 shadow-sm">
-              <h2 className="mb-3 text-xl font-bold text-brand-900">הפגישות של היום</h2>
+              <h2 className="mb-3 text-xl font-bold text-brand-900">מה יש היום</h2>
               {events.data && todays.length === 0 && (
                 <div className="flex flex-col items-center gap-2 py-8 text-center text-muted">
                   <Sparkles className="size-8 text-brand-300" />
-                  <div className="text-lg font-semibold">אין פגישות היום</div>
+                  <div className="text-lg font-semibold">אין כלום ביומן היום</div>
                 </div>
               )}
               <ol className="space-y-2">
@@ -172,10 +173,10 @@ export function TodayPage() {
                           </div>
                           <div className="min-w-0 flex-1 border-s border-line ps-4">
                             <div className={`flex items-center gap-1.5 text-lg font-semibold ${ended && status !== 'pending' ? 'text-muted' : ''}`}>
-                              {o.event.kind === 'student' && <UserRound className="size-4 shrink-0 text-leaf-600" />}
                               <span className="truncate">{o.event.title}</span>
                             </div>
                             <div className="flex flex-wrap items-center gap-x-3 text-sm text-muted">
+                              <KindTag ev={o.event} />
                               {o.event.location && (
                                 <span className="flex items-center gap-1">
                                   <MapPin className="size-3.5" />
@@ -207,7 +208,7 @@ export function TodayPage() {
             <div className="rounded-3xl border border-line bg-white/70 px-5 py-4">
               <h2 className="font-bold text-brand-900">מחר, יום {WEEKDAYS_HE[fromISO(tomorrow).getDay()]} {formatHebrew(tomorrow, false)}</h2>
               {tomorrows.length === 0 ? (
-                <p className="text-muted">אין פגישות.</p>
+                <p className="text-muted">אין כלום ביומן.</p>
               ) : (
                 <ul className="mt-1 space-y-0.5">
                   {tomorrows.map((o) => (

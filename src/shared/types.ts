@@ -3,23 +3,44 @@ export type ISODate = string
 /** A wall-clock time, formatted HH:mm (24h). */
 export type ClockTime = string
 
-export type RecurrenceFreq = 'weekly' | 'monthly'
+export type RecurrenceFreq = 'daily' | 'weekly' | 'monthly' | 'yearly'
 
 export interface Recurrence {
   freq: RecurrenceFreq
-  /** Every N weeks / months. */
+  /** Every N days / weeks / months / years. */
   interval: number
+  /**
+   * Weekly series only: the days of the week it repeats on (0 = Sunday … 6 = Saturday).
+   * Missing or empty means the weekday of the first date.
+   */
+  byWeekday?: number[]
   /** Last date (inclusive) the series may occur on. */
   until: ISODate | null
 }
 
-/** 'student' meetings are linked to a student and get a summary afterwards. */
-export type EventKind = 'meeting' | 'student'
+/**
+ * What kind of appointment this is. 'student' meetings are linked to a student
+ * and get a summary afterwards; 'custom' uses the user's own label (kindLabel).
+ */
+export type EventKind = 'meeting' | 'student' | 'lesson' | 'committee' | 'event' | 'custom'
+
+export const EVENT_KINDS: EventKind[] = ['meeting', 'student', 'lesson', 'committee', 'event', 'custom']
+
+export const EVENT_KIND_LABELS: Record<EventKind, string> = {
+  meeting: 'פגישה',
+  student: 'פגישה עם תלמיד',
+  lesson: 'שיעור',
+  committee: 'ועד',
+  event: 'אירוע',
+  custom: 'מותאם אישית'
+}
 
 export interface CalendarEvent {
   id: number
   title: string
   kind: EventKind
+  /** The user's own type name when kind is 'custom' (e.g. "השתלמות"); '' otherwise. */
+  kindLabel: string
   /** Set when kind is 'student'. */
   studentId: number | null
   /** The date of the first occurrence. */
@@ -169,3 +190,8 @@ export type AppCommand =
   | { kind: 'summarize'; eventId: number; date: ISODate }
   | { kind: 'event'; eventId: number; date: ISODate }
   | { kind: 'students' }
+
+/** Display name of an appointment's type ("שיעור", or the user's own label for custom types). */
+export function kindName(ev: Pick<CalendarEvent, 'kind' | 'kindLabel'>): string {
+  return ev.kind === 'custom' ? ev.kindLabel || EVENT_KIND_LABELS.custom : EVENT_KIND_LABELS[ev.kind]
+}

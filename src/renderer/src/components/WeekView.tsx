@@ -1,4 +1,5 @@
-import { MapPin, Repeat, UserRound } from 'lucide-react'
+import { MapPin, Repeat } from 'lucide-react'
+import { KIND_STYLES, KindTag } from './eventKinds'
 import { formatGregorian, WEEKDAYS_HE, fromISO } from '@shared/dates'
 import { formatHebrew, isRestDay } from '@shared/hebrew'
 import type { FixedOccurrence } from '@shared/fixedDates'
@@ -76,9 +77,7 @@ export function WeekView({
                       ? 'bg-brand-600 text-white hover:bg-brand-700'
                       : status === 'pending'
                         ? 'border-s-4 border-amber-500 bg-amber-50 hover:bg-amber-100'
-                        : status
-                          ? 'border-s-4 border-leaf-500 bg-leaf-50 hover:bg-leaf-100'
-                          : 'border-s-4 border-brand-500 bg-brand-50 hover:bg-brand-100'
+                        : `border-s-4 ${KIND_STYLES[o.event.kind].chip}`
                   }`}
                 >
                   {!o.event.allDay && (
@@ -90,7 +89,7 @@ export function WeekView({
                     </div>
                   )}
                   <div className="flex items-center gap-1 leading-snug font-semibold">
-                    {o.event.kind === 'student' && <UserRound className="size-3.5 shrink-0 opacity-70" />}
+                    {o.event.kind !== 'meeting' && <KindTag ev={o.event} withName={false} />}
                     <span>{o.event.title}</span>
                     <StatusMark status={status} size="md" />
                     {!status && o.event.recurrence && <Repeat className="size-3.5 shrink-0 opacity-60" />}

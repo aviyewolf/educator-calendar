@@ -32,11 +32,11 @@ export function Sidebar({ page, onNavigate }: { page: Page; onNavigate: (p: Page
       <button
         type="button"
         onClick={() => openDialog({ type: 'event', date: today })}
-        title="פגישה חדשה"
+        title="קביעה חדשה ביומן"
         className="mb-5 flex size-12 items-center justify-center gap-2 rounded-2xl bg-white font-bold text-brand-800 shadow-lg shadow-black/20 transition hover:bg-brand-50 min-[1500px]:size-auto min-[1500px]:py-3"
       >
         <Plus className="size-5" />
-        <span className="hidden min-[1500px]:inline">פגישה חדשה</span>
+        <span className="hidden min-[1500px]:inline">קביעה חדשה</span>
       </button>
 
       <div className="space-y-1">

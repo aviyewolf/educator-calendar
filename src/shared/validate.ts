@@ -1,5 +1,6 @@
 import { isValidISO, isValidTime } from './dates'
 import { isValidHebrewDate } from './fixedDates'
+import { EVENT_KINDS, type EventKind } from './types'
 import type {
   CalendarBasis,
   EventInput,
@@ -57,8 +58,16 @@ export function parseDate(v: unknown): ISODate {
 function recurrence(v: unknown): Recurrence | null {
   if (v === null || v === undefined) return null
   const r = obj(v)
-  if (r.freq !== 'weekly' && r.freq !== 'monthly') throw new ValidationError('חזרה לא תקינה')
-  return { freq: r.freq, interval: int(r.interval, 1, 52, 'interval'), until: optionalDate(r.until, 'until') }
+  if (r.freq !== 'daily' && r.freq !== 'weekly' && r.freq !== 'monthly' && r.freq !== 'yearly') {
+    throw new ValidationError('חזרה לא תקינה')
+  }
+  const out: Recurrence = { freq: r.freq, interval: int(r.interval, 1, 99, 'interval'), until: optionalDate(r.until, 'until') }
+  if (r.freq === 'weekly' && r.byWeekday !== undefined && r.byWeekday !== null) {
+    if (!Array.isArray(r.byWeekday)) throw new ValidationError('ימים לא תקינים')
+    const days = [...new Set(r.byWeekday.map((d) => int(d, 0, 6, 'יום בשבוע')))].sort()
+    if (days.length) out.byWeekday = days
+  }
+  return out
 }
 
 export function parseEventInput(v: unknown): EventInput {
@@ -71,12 +80,14 @@ export function parseEventInput(v: unknown): EventInput {
     throw new ValidationError('שעת סיום לא תקינה')
   }
   const exdates = Array.isArray(o.exdates) ? o.exdates.map((d) => date(d, 'exdates')) : []
-  if (o.kind !== undefined && o.kind !== 'meeting' && o.kind !== 'student') throw new ValidationError('סוג פגישה לא תקין')
-  const kind = o.kind === 'student' ? 'student' : 'meeting'
+  if (o.kind !== undefined && !EVENT_KINDS.includes(o.kind as EventKind)) throw new ValidationError('סוג לא תקין')
+  const kind = (o.kind as EventKind | undefined) ?? 'meeting'
+  const kindLabel = kind === 'custom' ? text(o.kindLabel, 40, 'שם הסוג', true) : ''
   const studentId = kind === 'student' ? int(o.studentId, 1, Number.MAX_SAFE_INTEGER, 'תלמיד') : null
   const input: EventInput = {
     title: text(o.title, 200, 'כותרת', true),
     kind,
+    kindLabel,
     studentId,
     date: date(o.date, 'תאריך'),
     allDay,

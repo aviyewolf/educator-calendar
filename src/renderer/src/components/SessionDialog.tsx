@@ -52,8 +52,12 @@ export function SessionDialog({
   const [status, setStatus] = useState<SessionStatus>(initialNote?.status ?? 'held')
   const [summary, setSummary] = useState(initialNote?.summary ?? '')
   const [nextStep, setNextStep] = useState(initialNote?.nextStep ?? '')
+  // Offer a follow-up task after every session. Its text starts as the "next step" until edited.
   const [makeTask, setMakeTask] = useState(false)
+  const [taskTitle, setTaskTitle] = useState('')
+  const [taskTitleEdited, setTaskTitleEdited] = useState(false)
   const [taskDue, setTaskDue] = useState<ISODate | null>(addDays(todayISO(), 7))
+  const effectiveTaskTitle = taskTitleEdited ? taskTitle : taskTitle || nextStep
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -88,8 +92,8 @@ export function SessionDialog({
       }
       if (existing) await api.sessions.update(existing.id, input)
       else await api.sessions.create(input)
-      if (makeTask && nextStep.trim() && student) {
-        await api.tasks.create({ title: `${student.name}: ${nextStep.trim()}`, notes: '', dueDate: taskDue, studentId })
+      if (makeTask && effectiveTaskTitle.trim() && student) {
+        await api.tasks.create({ title: `${student.name}: ${effectiveTaskTitle.trim()}`, notes: '', dueDate: taskDue, studentId })
       }
       bump()
       onClose()
@@ -122,7 +126,7 @@ export function SessionDialog({
         width="max-w-2xl"
         footer={
           <>
-            <Button variant="primary" onClick={save} disabled={saving || !studentId || (fromCalendar && history.data === undefined)}>
+            <Button variant="primary" onClick={save} disabled={saving || !studentId || (fromCalendar && history.data === undefined) || (makeTask && !effectiveTaskTitle.trim())}>
               שמירה
             </Button>
             <Button variant="ghost" onClick={onClose}>
@@ -225,21 +229,35 @@ export function SessionDialog({
                   maxLength={2000}
                 />
               </Field>
-              {nextStep.trim() && !existing && (
-                <div className="flex flex-wrap items-center gap-3 rounded-xl bg-brand-50/70 px-3 py-2">
-                  <label className="flex items-center gap-2 font-semibold">
-                    <input type="checkbox" className="size-5 accent-brand-600" checked={makeTask} onChange={(e) => setMakeTask(e.target.checked)} />
-                    להוסיף את הצעד הבא לרשימת המשימות
-                  </label>
-                  {makeTask && (
-                    <div className="w-72">
-                      <DatePicker value={taskDue} onChange={setTaskDue} allowClear placeholder="ללא תאריך" />
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
           )}
+
+          {/* After every session: offer to add a follow-up task. */}
+          <div className="space-y-3 rounded-2xl border border-brand-200 bg-brand-50/60 p-4">
+            <label className="flex items-center gap-2 font-semibold">
+              <input type="checkbox" className="size-5 accent-brand-600" checked={makeTask} onChange={(e) => setMakeTask(e.target.checked)} />
+              להוסיף משימה חדשה בעקבות הפגישה
+            </label>
+            {makeTask && (
+              <div className="grid gap-3 sm:grid-cols-[1fr_17rem]">
+                <Field label="מה צריך לעשות?">
+                  <input
+                    className="field"
+                    value={effectiveTaskTitle}
+                    onChange={(e) => {
+                      setTaskTitle(e.target.value)
+                      setTaskTitleEdited(true)
+                    }}
+                    placeholder="למשל: להתקשר להורים"
+                    maxLength={280}
+                  />
+                </Field>
+                <Field label="עד מתי?">
+                  <DatePicker value={taskDue} onChange={setTaskDue} allowClear placeholder="ללא תאריך" />
+                </Field>
+              </div>
+            )}
+          </div>
 
           {previous && (
             <details className="rounded-xl border border-line px-4 py-2.5">

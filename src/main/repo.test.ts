@@ -10,6 +10,7 @@ import type { EventInput, SessionNoteInput } from '@shared/types'
 const meeting = (over: Partial<EventInput> = {}): EventInput => ({
   title: 'פגישה',
   kind: 'meeting',
+  kindLabel: '',
   studentId: null,
   date: '2026-11-29',
   allDay: false,

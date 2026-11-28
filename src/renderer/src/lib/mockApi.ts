@@ -58,7 +58,7 @@ export function createMockApi(): Api {
       end: string | null,
       extra: Partial<CalendarEvent> = {}
     ): CalendarEvent => ({
-      id: i, title, kind: 'meeting', studentId: null, date, allDay: !start, startTime: start, endTime: end,
+      id: i, title, kind: 'meeting', kindLabel: '', studentId: null, date, allDay: !start, startTime: start, endTime: end,
       location: '', notes: '', recurrence: null, exdates: [], createdAt: ts, updatedAt: ts, ...extra
     })
     const st = (i: number, name: string, className: string, notes = ''): Student => ({

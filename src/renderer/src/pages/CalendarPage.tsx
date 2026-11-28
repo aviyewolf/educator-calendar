@@ -39,7 +39,7 @@ function gregorianMonthRange(d: ISODate): { start: ISODate; end: ISODate } {
   return { start: toISO(new Date(y, m, 1)), end: toISO(new Date(y, m, daysInGregorianMonth(y, m + 1))) }
 }
 
-/** "חשוון–כסלו תשפ״ז" */
+/** "מרחשון–כסלו תשפ״ז" */
 function hebrewSpan(start: ISODate, end: ISODate): string {
   const a = toHDate(start)
   const b = toHDate(end)
