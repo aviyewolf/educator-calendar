@@ -16,7 +16,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "notices": "node scripts/third-party-notices.mjs",
     "dist": "npm run notices && electron-vite build && electron-builder --win --publish never",
-    "release": "npm run notices && electron-vite build && electron-builder --win --publish always",
+    "release": "npm run dist && node scripts/publish-release.mjs",
     "web": "vite --config vite.web.config.mts"
   },
   "dependencies": {
