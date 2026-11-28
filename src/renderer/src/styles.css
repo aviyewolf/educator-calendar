@@ -1,0 +1,89 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/heebo';
+
+@theme {
+  --font-sans: 'Heebo Variable', 'Segoe UI', system-ui, sans-serif;
+
+  /* Surfaces & text */
+  --color-canvas: #f2f8f6;
+  --color-surface: #ffffff;
+  --color-line: #d9e8e3;
+  --color-line-strong: #bcd6cf;
+  --color-ink: #10312c;
+  --color-muted: #5b7872;
+
+  /* Turquoise (primary) */
+  --color-brand-50: #edfaf7;
+  --color-brand-100: #d2f3eb;
+  --color-brand-200: #a6e6d7;
+  --color-brand-300: #6fd1bf;
+  --color-brand-400: #39b6a2;
+  --color-brand-500: #189a87;
+  --color-brand-600: #0f7d6f;
+  --color-brand-700: #0f655a;
+  --color-brand-800: #10514a;
+  --color-brand-900: #10433d;
+  --color-brand-950: #062a26;
+
+  /* Green (accent) */
+  --color-leaf-50: #eff9f1;
+  --color-leaf-100: #d7f0dd;
+  --color-leaf-200: #b0e1bc;
+  --color-leaf-500: #2e9a53;
+  --color-leaf-600: #237d43;
+  --color-leaf-700: #1e6438;
+  --color-leaf-800: #1b5030;
+}
+
+@layer base {
+  html {
+    font-size: 17px;
+    color: var(--color-ink);
+    background: var(--color-canvas);
+    -webkit-font-smoothing: antialiased;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    overflow: hidden;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-brand-300);
+    outline-offset: 2px;
+  }
+  input,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+  ::selection {
+    background: var(--color-brand-200);
+  }
+}
+
+@layer components {
+  .field {
+    @apply w-full rounded-xl border border-line-strong bg-white px-3 py-2.5 text-[1rem] transition outline-none;
+  }
+  .field:focus {
+    @apply border-brand-500 ring-4 ring-brand-100;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-semibold text-muted;
+  }
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+}

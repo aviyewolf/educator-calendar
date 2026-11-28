@@ -1,0 +1,47 @@
+# Windows installer for the calendar. Build with `npm run dist` (output in release/).
+appId: com.educatorcalendar.app
+productName: לוח לאיש חינוך
+copyright: Copyright © 2026 aviyewolf
+
+directories:
+  output: release
+  buildResources: resources
+
+# Everything the renderer needs is bundled by Vite into out/; only runtime
+# dependencies (electron-updater) are copied as node_modules.
+files:
+  - out/**
+  - resources/**
+  - package.json
+
+# License texts, placed next to the installed app (in its resources folder).
+extraResources:
+  - from: LICENSE
+    to: LICENSE.txt
+  - from: THIRD_PARTY_NOTICES.md
+    to: THIRD_PARTY_NOTICES.md
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: resources/icon.ico
+
+nsis:
+  # One click, no wizard, installed for the current user only (no admin prompt).
+  oneClick: true
+  perMachine: false
+  runAfterFinish: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: לוח לאיש חינוך
+  # The calendar's data lives in AppData and is kept if the app is uninstalled.
+  deleteAppDataOnUninstall: false
+  artifactName: educator-calendar-setup-${version}.${ext}
+
+# Updates are published as GitHub releases of the public repository.
+publish:
+  provider: github
+  owner: aviyewolf
+  repo: educator-calendar
+  releaseType: release

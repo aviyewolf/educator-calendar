@@ -1,0 +1,43 @@
+{
+  "name": "educator-calendar",
+  "productName": "לוח לאיש חינוך",
+  "version": "1.0.0",
+  "description": "לוח שנה עברי ולועזי עם תיק תלמיד, לאיש חינוך",
+  "license": "GPL-2.0-or-later",
+  "private": true,
+  "author": "aviyewolf",
+  "main": "./out/main/index.js",
+  "type": "commonjs",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "notices": "node scripts/third-party-notices.mjs",
+    "dist": "npm run notices && electron-vite build && electron-builder --win --publish never",
+    "release": "npm run notices && electron-vite build && electron-builder --win --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "@fontsource-variable/heebo": "^5.3.0",
+    "@hebcal/core": "^6.16.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "lucide-react": "^1.83.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}
