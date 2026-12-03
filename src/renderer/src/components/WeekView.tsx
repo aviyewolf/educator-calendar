@@ -1,4 +1,4 @@
-import { MapPin, Repeat } from 'lucide-react'
+import { MapPin, Repeat, Phone } from 'lucide-react'
 import { KIND_STYLES, KindTag } from './eventKinds'
 import { formatGregorian, WEEKDAYS_HE, fromISO } from '@shared/dates'
 import { formatHebrew, isRestDay } from '@shared/hebrew'
@@ -97,7 +97,7 @@ export function WeekView({
                   {status === 'pending' && <div className="text-sm font-semibold text-amber-700">ממתינה לסיכום</div>}
                   {o.event.location && (
                     <div className={`mt-0.5 flex items-center gap-1 text-sm ${o.event.allDay ? 'text-brand-100' : 'text-muted'}`}>
-                      <MapPin className="size-3.5" />
+                      {o.event.kind === 'phone' ? <Phone className="size-3.5" /> : <MapPin className="size-3.5" />}
                       {o.event.location}
                     </div>
                   )}

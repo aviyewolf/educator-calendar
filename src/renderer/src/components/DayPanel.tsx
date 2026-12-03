@@ -1,4 +1,4 @@
-import { CalendarPlus, ListPlus, MapPin, PenLine, Repeat } from 'lucide-react'
+import { CalendarPlus, ListPlus, MapPin, PenLine, Repeat, Phone } from 'lucide-react'
 import { KindTag } from './eventKinds'
 import { formatGregorian, fromISO, WEEKDAYS_HE } from '@shared/dates'
 import { hebrewMonthName, hebrewNumber, toHDate } from '@shared/hebrew'
@@ -117,7 +117,7 @@ export function DayPanel({
                       <KindTag ev={o.event} />
                       {o.event.location && (
                         <div className="flex items-center gap-1 text-sm text-muted">
-                          <MapPin className="size-3.5" />
+                          {o.event.kind === 'phone' ? <Phone className="size-3.5" /> : <MapPin className="size-3.5" />}
                           {o.event.location}
                         </div>
                       )}

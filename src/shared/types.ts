@@ -22,12 +22,13 @@ export interface Recurrence {
  * What kind of appointment this is. 'student' meetings are linked to a student
  * and get a summary afterwards; 'custom' uses the user's own label (kindLabel).
  */
-export type EventKind = 'meeting' | 'student' | 'lesson' | 'committee' | 'event' | 'custom'
+export type EventKind = 'meeting' | 'phone' | 'student' | 'lesson' | 'committee' | 'event' | 'custom'
 
-export const EVENT_KINDS: EventKind[] = ['meeting', 'student', 'lesson', 'committee', 'event', 'custom']
+export const EVENT_KINDS: EventKind[] = ['meeting', 'phone', 'student', 'lesson', 'committee', 'event', 'custom']
 
 export const EVENT_KIND_LABELS: Record<EventKind, string> = {
   meeting: 'פגישה',
+  phone: 'פגישה טלפונית',
   student: 'פגישה עם תלמיד',
   lesson: 'שיעור',
   committee: 'ועד',

@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { ArrowRight, FolderOpen, Trash2 } from 'lucide-react'
+import { AlertTriangle, ArrowRight, FolderOpen, Trash2 } from 'lucide-react'
 import { api, errorMessage } from '@/lib/api'
 import { useDataVersion, useLoad, useNavigate } from '@/lib/data'
 import { formatGregorian, fromISO, todayISO, WEEKDAYS_SHORT_HE } from '@shared/dates'
 import { formatHebrew } from '@shared/hebrew'
+import { conflictWindow, findConflicts, type Conflict } from '@shared/conflicts'
 import {
   EVENT_KIND_LABELS,
   EVENT_KINDS,
@@ -21,8 +22,32 @@ import { Button, ConfirmDialog, ErrorNote, Field, Modal, Segmented } from './ui'
 
 type Repeat = 'none' | 'weekly' | 'custom'
 
+/** What is already scheduled at the same time (up to four, with dates for a recurring draft). */
+function ConflictList({ conflicts, withDates }: { conflicts: Conflict[]; withDates: boolean }) {
+  return (
+    <ul className="space-y-0.5">
+      {conflicts.slice(0, 4).map((c) => (
+        <li key={`${c.other.id}:${c.date}`}>
+          • <b>{c.other.title}</b> ·{' '}
+          {c.other.allDay || !c.other.startTime ? (
+            'כל היום'
+          ) : (
+            <bdi dir="ltr">
+              {c.other.startTime}
+              {c.other.endTime && `–${c.other.endTime}`}
+            </bdi>
+          )}
+          {withDates && ` · ${formatHebrew(c.date, false)} (${formatGregorian(c.date, false)})`}
+        </li>
+      ))}
+      {conflicts.length > 4 && <li>ועוד {conflicts.length - 4}…</li>}
+    </ul>
+  )
+}
+
 const TITLE_PLACEHOLDERS: Record<EventKind, string> = {
   meeting: 'למשל: ישיבת צוות',
+  phone: 'למשל: שיחה עם ההורים של דני',
   student: '',
   lesson: 'למשל: מתמטיקה ז׳2',
   committee: 'למשל: ועד הורים',
@@ -120,6 +145,7 @@ export function EventDialog({
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [confirmClash, setConfirmClash] = useState(false)
 
   const isSeries = !!event?.recurrence
   const student = students.data?.find((s) => s.id === studentId)
@@ -148,7 +174,36 @@ export function EventDialog({
     return r
   }
 
-  const save = async () => {
+  // Look for anything already in the calendar at the same time as what is being scheduled.
+  const draft: CalendarEvent = {
+    id: event?.id ?? 0,
+    title: title.trim() || defaultTitle || typeName,
+    kind: kind ?? 'meeting',
+    kindLabel,
+    studentId,
+    date: day,
+    allDay,
+    startTime: allDay ? null : start || null,
+    endTime: allDay ? null : end || null,
+    location,
+    notes,
+    recurrence: recurrence(),
+    exdates: event?.exdates ?? [],
+    createdAt: '',
+    updatedAt: ''
+  }
+  const today = todayISO()
+  const range = conflictWindow(draft, today)
+  const nearby = useLoad(() => api.events.listInRange(range.from, range.to), [range.from, range.to])
+  const conflicts = kind && nearby.data ? findConflicts(draft, nearby.data, today) : []
+
+  // Saving over a clash asks once more, so it isn't missed.
+  const save = () => {
+    if (conflicts.length > 0) setConfirmClash(true)
+    else void doSave()
+  }
+
+  const doSave = async () => {
     if (!kind) return
     const input: EventInput = {
       title: title.trim() || defaultTitle,
@@ -323,6 +378,16 @@ export function EventDialog({
             )}
           </div>
 
+          {conflicts.length > 0 && (
+            <div role="alert" className="flex gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
+              <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" />
+              <div>
+                <div className="font-bold">שימו לב: בזמן הזה כבר יש ביומן</div>
+                <ConflictList conflicts={conflicts} withDates={!!draft.recurrence} />
+              </div>
+            </div>
+          )}
+
           <div>
             <span className="label">חזרה</span>
             <Segmented
@@ -401,8 +466,14 @@ export function EventDialog({
             </Field>
           )}
 
-          <Field label="מיקום">
-            <input className="field" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="למשל: חדר 12" maxLength={200} />
+          <Field label={kind === 'phone' ? 'מספר טלפון או עם מי מדברים (לא חובה)' : 'מיקום'}>
+            <input
+              className="field"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder={kind === 'phone' ? 'למשל: 050-0000000' : 'למשל: חדר 12'}
+              maxLength={200}
+            />
           </Field>
           <Field label="הערות">
             <textarea className="field min-h-24 resize-y" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={5000} />
@@ -411,6 +482,29 @@ export function EventDialog({
           <button type="submit" hidden />
         </form>
       </Modal>
+
+      {confirmClash && (
+        <ConfirmDialog
+          title="כבר יש משהו בזמן הזה"
+          message={
+            <>
+              <ConflictList conflicts={conflicts} withDates={!!draft.recurrence} />
+              <p className="mt-3">לשמור בכל זאת?</p>
+            </>
+          }
+          actions={[
+            {
+              label: 'לשמור בכל זאת',
+              variant: 'primary',
+              onClick: () => {
+                setConfirmClash(false)
+                void doSave()
+              }
+            }
+          ]}
+          onClose={() => setConfirmClash(false)}
+        />
+      )}
 
       {confirmDelete && event && (
         <ConfirmDialog

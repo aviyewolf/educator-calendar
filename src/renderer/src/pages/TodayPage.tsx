@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CalendarPlus, MapPin, PenLine, Plus, Sparkles } from 'lucide-react'
+import { CalendarPlus, MapPin, PenLine, Plus, Sparkles, Phone } from 'lucide-react'
 import { KindTag } from '@/components/eventKinds'
 import { api, errorMessage } from '@/lib/api'
 import { useDataVersion, useLoad, useNavigate, useNow, useOpenDialog } from '@/lib/data'
@@ -179,7 +179,7 @@ export function TodayPage() {
                               <KindTag ev={o.event} />
                               {o.event.location && (
                                 <span className="flex items-center gap-1">
-                                  <MapPin className="size-3.5" />
+                                  {o.event.kind === 'phone' ? <Phone className="size-3.5" /> : <MapPin className="size-3.5" />}
                                   {o.event.location}
                                 </span>
                               )}
